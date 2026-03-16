@@ -60,7 +60,16 @@ class G1JointStateBridge(Node):
         # print(f"Joint names count: {len(self.joint_names)}")
         # print("========================")
 
-        positions = [m.q for m in msg.motor_state[:29]]
+        expected = len(self.joint_names)
+        actual = len(msg.motor_state)
+        if actual < expected:
+            self.get_logger().warn(
+                f"lowstate motor_state too short: {actual} < {expected}. "
+                "Filling missing joints with zeros."
+            )
+        positions = [m.q for m in msg.motor_state[:expected]]
+        if len(positions) < expected:
+            positions.extend([0.0] * (expected - len(positions)))
 
         js = JointState()
         js.header.stamp = self.get_clock().now().to_msg()
@@ -78,4 +87,3 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-
